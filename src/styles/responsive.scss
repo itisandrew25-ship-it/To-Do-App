@@ -1,0 +1,160 @@
+// Shared sizing so chips line up in a column on every row
+.todo__body {
+  flex-wrap: nowrap;
+  gap: 12px;
+}
+
+.todo__meta {
+  flex-shrink: 0;
+}
+
+.chip--priority {
+  justify-content: center;
+  min-width: 84px;
+}
+
+.chip--status {
+  min-width: 122px;
+}
+
+.todoapp__title {
+  font-size: clamp(48px, 12vw, 72px);
+}
+
+// Touch devices have no hover: keep actions reachable
+@media (hover: none) {
+  .todo__actions {
+    opacity: 1;
+  }
+}
+
+// Tablets and small laptops
+@media (max-width: 768px) {
+  .todoapp {
+    margin: 40px 16px;
+  }
+}
+
+// Phones
+@media (max-width: 640px) {
+  .todoapp {
+    margin: 24px 10px;
+
+    &__hero {
+      margin-bottom: 20px;
+    }
+
+    &__content {
+      border-radius: 18px;
+    }
+
+    &__header {
+      padding: 14px 14px 12px;
+    }
+
+    &__toggle-all,
+    &__new-todo {
+      height: 44px;
+    }
+
+    &__new-todo {
+      // 16px prevents iOS zoom on focus
+      font-size: 16px;
+    }
+
+    &__main {
+      padding: 6px;
+    }
+
+    &__footer {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      padding: 12px 14px;
+    }
+  }
+
+  .filter {
+    grid-column: 1 / -1;
+    grid-row: 2;
+
+    &__link {
+      flex: 1;
+      text-align: center;
+    }
+  }
+
+  .priority-picker {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+
+    &__label {
+      display: none;
+    }
+
+    &__option {
+      justify-content: center;
+    }
+  }
+
+  .todo {
+    grid-template-columns: 34px 1fr auto;
+    align-items: start;
+    padding: 12px 8px 12px 12px;
+
+    &__status-label {
+      padding-top: 2px;
+    }
+
+    &__body {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+    }
+
+    &__title,
+    &__title-field {
+      font-size: 16px;
+    }
+
+    &__meta {
+      flex-wrap: wrap;
+    }
+
+    &__actions {
+      flex-direction: column;
+    }
+  }
+
+  .chip--priority,
+  .chip--status {
+    min-width: 0;
+  }
+
+  .toast {
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+    max-width: none;
+  }
+
+  // History opens as a bottom sheet
+  .history {
+    align-items: flex-end;
+    padding: 0;
+
+    &__card {
+      max-width: none;
+      max-height: 85vh;
+      border-radius: 22px 22px 0 0;
+    }
+
+    &__head {
+      padding: 18px 18px 14px;
+    }
+
+    &__body {
+      padding: 16px 18px 24px;
+    }
+  }
+}

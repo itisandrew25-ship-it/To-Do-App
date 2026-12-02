@@ -215,15 +215,6 @@
   }
 }
 
-@media (max-width: 520px) {
-  .todoapp {
-    margin: 32px 12px;
-
-    &__title {
-      font-size: 54px;
-    }
-  }
-}
 
 .todoapp__waking {
   display: flex;
