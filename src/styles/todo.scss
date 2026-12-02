@@ -126,8 +126,8 @@
     transition: opacity 0.2s;
   }
 
-  &:hover &__actions,
-  &:has(:focus-visible) &__actions {
+  &__actions:has(:focus-visible),
+  &:hover &__actions {
     opacity: 1;
   }
 
