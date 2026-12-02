@@ -1,6 +1,6 @@
 # Todo App — Full Stack
 
-**Live demo:** _coming soon_ · API: _coming soon_
+**Live demo:** [to-do-app-alpha-mocha.vercel.app](https://to-do-app-alpha-mocha.vercel.app) · API: [todo-api-ibkv.onrender.com](https://todo-api-ibkv.onrender.com/health)
 
 > The API runs on a free Render instance that sleeps when idle, so the first request can take up to a minute. Every visitor gets their own guest account with sample tasks.
 
