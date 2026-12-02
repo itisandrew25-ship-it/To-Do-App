@@ -10,18 +10,20 @@ export const ErrorNotification: React.FC<Props> = ({ message, onClose }) => {
   return (
     <div
       data-cy="ErrorNotification"
-      className={classNames(
-        'notification is-danger is-light has-text-weight-normal',
-        { hidden: !message },
-      )}
+      role="alert"
+      className={classNames('toast', { 'toast--hidden': !message })}
     >
+      <i className="fa-solid fa-circle-exclamation toast__icon" />
+      <span className="toast__message">{message}</span>
       <button
         data-cy="HideErrorButton"
         type="button"
-        className="delete"
+        className="toast__close"
+        aria-label="Hide error"
         onClick={onClose}
-      />
-      {message}
+      >
+        <i className="fa-solid fa-xmark" />
+      </button>
     </div>
   );
 };

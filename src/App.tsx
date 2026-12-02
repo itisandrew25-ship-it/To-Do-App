@@ -1,18 +1,24 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { UserWarning } from './UserWarning';
+import { ensureUserId } from './api/users';
 import {
-  USER_ID,
   getTodos,
   createTodo,
   deleteTodo,
   updateTodo,
+  bulkUpdateStatus,
+  deleteCompleted,
 } from './api/todos';
-import { Todo } from './types/Todo';
+import { Todo, TodoPatch, TodoPriority } from './types/Todo';
 import { FilterType } from './types/Filter';
 import { Header } from './components/Header';
 import { TodoList } from './components/TodoList';
 import { Footer } from './components/Footer';
 import { ErrorNotification } from './components/ErrorNotification';
+import { TodoHistoryModal } from './components/TodoHistoryModal';
+
+const isCompleted = (todo: Todo) => todo.status === 'DONE';
+const isActive = (todo: Todo) =>
+  todo.status === 'TODO' || todo.status === 'IN_PROGRESS';
 
 export const App: React.FC = () => {
   const [todos, setTodos] = useState<Todo[]>([]);
@@ -20,17 +26,36 @@ export const App: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState('');
 
   const [tempTodo, setTempTodo] = useState<Todo | null>(null);
-  const [loadingTodoIds, setloadingTodoIds] = useState<number[]>([]);
+  const [loadingTodoIds, setLoadingTodoIds] = useState<number[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [historyTodo, setHistoryTodo] = useState<Todo | null>(null);
+  const [userId, setUserId] = useState(0);
+  const [isInitialLoading, setIsInitialLoading] = useState(true);
+  const [isWakingUp, setIsWakingUp] = useState(false);
 
   useEffect(() => {
     setErrorMessage('');
 
-    getTodos()
+    // free hosting sleeps when idle: explain a slow first response
+    const wakeTimer = setTimeout(() => setIsWakingUp(true), 3000);
+
+    ensureUserId()
+      .then(id => {
+        setUserId(id);
+
+        return getTodos(id);
+      })
       .then(setTodos)
       .catch(() => {
         setErrorMessage('Unable to load todos');
+      })
+      .finally(() => {
+        clearTimeout(wakeTimer);
+        setIsWakingUp(false);
+        setIsInitialLoading(false);
       });
+
+    return () => clearTimeout(wakeTimer);
   }, []);
 
   useEffect(() => {
@@ -51,18 +76,31 @@ export const App: React.FC = () => {
     inputRef.current?.focus();
   };
 
-  const handleAddTodo = (title: string): Promise<void> => {
+  const addLoading = (ids: number[]) =>
+    setLoadingTodoIds(prev => [...prev, ...ids]);
+  const removeLoading = (ids: number[]) =>
+    setLoadingTodoIds(prev => prev.filter(id => !ids.includes(id)));
+
+  const handleAddTodo = (
+    title: string,
+    priority: TodoPriority,
+  ): Promise<void> => {
     setIsSubmitting(true);
     setErrorMessage('');
+
+    const now = new Date().toISOString();
 
     setTempTodo({
       id: 0,
       title,
-      userId: USER_ID,
-      completed: false,
+      userId,
+      status: 'TODO',
+      priority,
+      createdAt: now,
+      updatedAt: now,
     });
 
-    return createTodo(title)
+    return createTodo(userId, title, priority)
       .then(newTodo => {
         setTodos(prevTodos => [...prevTodos, newTodo]);
       })
@@ -79,7 +117,7 @@ export const App: React.FC = () => {
 
   const handleDeleteTodo = (todoId: number) => {
     setErrorMessage('');
-    setloadingTodoIds(prev => [...prev, todoId]);
+    addLoading([todoId]);
 
     deleteTodo(todoId)
       .then(() => {
@@ -89,16 +127,16 @@ export const App: React.FC = () => {
         setErrorMessage('Unable to delete a todo');
       })
       .finally(() => {
-        setloadingTodoIds(prev => prev.filter(id => id !== todoId));
+        removeLoading([todoId]);
         focusInput();
       });
   };
 
-  const handleUpdateTodo = (todoToUpdate: Todo): Promise<void> => {
+  const handleUpdateTodo = (id: number, patch: TodoPatch): Promise<void> => {
     setErrorMessage('');
-    setloadingTodoIds(prev => [...prev, todoToUpdate.id]);
+    addLoading([id]);
 
-    return updateTodo(todoToUpdate)
+    return updateTodo(id, patch)
       .then(updatedTodo =>
         setTodos(prevTodos =>
           prevTodos.map(todo =>
@@ -107,86 +145,59 @@ export const App: React.FC = () => {
         ),
       )
       .catch(error => {
-        setErrorMessage('Unable to update a todo');
+        setErrorMessage(
+          error instanceof Error && error.message
+            ? `Unable to update a todo: ${error.message}`
+            : 'Unable to update a todo',
+        );
 
         throw error;
       })
       .finally(() => {
-        setloadingTodoIds(prev => prev.filter(id => id !== todoToUpdate.id));
+        removeLoading([id]);
       });
   };
 
   const handleToggleAll = () => {
     setErrorMessage('');
-    const isAllCompleted = todos.every(todo => todo.completed);
-    const targetStatus = !isAllCompleted;
+    const targetStatus = todos.every(isCompleted) ? 'TODO' : 'DONE';
+    const idsToUpdate = todos
+      .filter(todo => todo.status !== targetStatus)
+      .map(todo => todo.id);
 
-    const todosToUpdate = todos.filter(todo => todo.completed !== targetStatus);
+    addLoading(idsToUpdate);
 
-    const idsToUpdate = todosToUpdate.map(todo => todo.id);
+    bulkUpdateStatus(userId, targetStatus)
+      .then(({ todos: updatedTodos }) => {
+        const byId = new Map(updatedTodos.map(todo => [todo.id, todo]));
 
-    setloadingTodoIds(prev => [...prev, ...idsToUpdate]);
-
-    const updatePromises = todosToUpdate.map(todo =>
-      updateTodo({ ...todo, completed: targetStatus })
-        .then(updatedTodo => updatedTodo)
-        .catch(() => null),
-    );
-
-    Promise.all(updatePromises)
-      .then(results => {
-        const successfulTodos = results.filter(
-          (todo): todo is Todo => todo !== null,
-        );
-
-        if (successfulTodos.length < todosToUpdate.length) {
-          setErrorMessage('Unable to update a todo');
-        }
-
-        if (successfulTodos.length > 0) {
-          const successfulIds = new Set(successfulTodos.map(t => t.id));
-
-          setTodos(prevTodos =>
-            prevTodos.map(todo =>
-              successfulIds.has(todo.id)
-                ? { ...todo, completed: targetStatus }
-                : todo,
-            ),
-          );
-        }
+        setTodos(prevTodos => prevTodos.map(todo => byId.get(todo.id) ?? todo));
+      })
+      .catch(() => {
+        setErrorMessage('Unable to update a todo');
       })
       .finally(() => {
-        setloadingTodoIds(prev => prev.filter(id => !idsToUpdate.includes(id)));
+        removeLoading(idsToUpdate);
       });
   };
 
   const handleClearCompleted = () => {
     setErrorMessage('');
-    const completedTodos = todos.filter(todo => todo.completed);
-    const completedIds = completedTodos.map(todo => todo.id);
+    const completedIds = todos.filter(isCompleted).map(todo => todo.id);
 
-    setloadingTodoIds(prev => [...prev, ...completedIds]);
+    addLoading(completedIds);
 
-    const deletePromises = completedTodos.map(todo =>
-      deleteTodo(todo.id)
-        .then(() => todo.id)
-        .catch(() => null),
-    );
-
-    Promise.all(deletePromises).then(results => {
-      const successfulIds = results.filter((id): id is number => id !== null);
-
-      if (successfulIds.length < completedTodos.length) {
+    deleteCompleted(userId)
+      .then(({ ids }) => {
+        setTodos(prevTodos => prevTodos.filter(todo => !ids.includes(todo.id)));
+      })
+      .catch(() => {
         setErrorMessage('Unable to delete a todo');
-      }
-
-      setTodos(prevTodos =>
-        prevTodos.filter(todo => !successfulIds.includes(todo.id)),
-      );
-
-      setloadingTodoIds(prev => prev.filter(id => !completedIds.includes(id)));
-      focusInput();
-    });
+      })
+      .finally(() => {
+        removeLoading(completedIds);
+        focusInput();
+      });
   };
 
   const handleSetError = (message: string) => {
@@ -203,31 +214,44 @@ export const App: React.FC = () => {
   const visibleTodos = todos.filter(todo => {
     switch (filter) {
       case FilterType.Active:
-        return !todo.completed;
+        return isActive(todo);
       case FilterType.Completed:
-        return todo.completed;
+        return isCompleted(todo);
       default:
         return true;
     }
   });
 
-  const activeTodosCount = todos.filter(todo => !todo.completed).length;
-  const hasCompletedTodos = todos.some(todo => todo.completed);
-
-  if (!USER_ID) {
-    return <UserWarning />;
-  }
+  const activeTodosCount = todos.filter(isActive).length;
+  const hasCompletedTodos = todos.some(isCompleted);
 
   return (
     <div className="todoapp">
-      <h1 className="todoapp__title">todos</h1>
+      <header className="todoapp__hero">
+        <h1 className="todoapp__title">todos</h1>
+        <p className="todoapp__subtitle">
+          {isInitialLoading && 'Loading your tasks…'}
+          {!isInitialLoading &&
+            (todos.length === 0
+              ? 'Nothing planned yet — add your first task'
+              : `${activeTodosCount} active · ${todos.filter(isCompleted).length} done`)}
+        </p>
+      </header>
 
       <div className="todoapp__content">
+        {isWakingUp && (
+          <p className="todoapp__waking">
+            <span className="loader" />
+            Waking up the demo server… this can take up to a minute on free
+            hosting.
+          </p>
+        )}
+
         <Header
           todosCount={todos.length}
-          activeTodosCount={activeTodosCount}
+          isAllCompleted={todos.length > 0 && todos.every(isCompleted)}
           onAddTodo={handleAddTodo}
-          isSubmitting={isSubmitting}
+          isSubmitting={isSubmitting || !userId}
           onError={handleSetError}
           inputRef={inputRef}
           onToggleAll={handleToggleAll}
@@ -240,6 +264,7 @@ export const App: React.FC = () => {
             loadingTodoIds={loadingTodoIds}
             onDeleteTodo={handleDeleteTodo}
             onUpdateTodo={handleUpdateTodo}
+            onShowHistory={setHistoryTodo}
           />
         )}
 
@@ -255,6 +280,13 @@ export const App: React.FC = () => {
       </div>
 
       <ErrorNotification message={errorMessage} onClose={handleCloseError} />
+
+      {historyTodo && (
+        <TodoHistoryModal
+          todo={historyTodo}
+          onClose={() => setHistoryTodo(null)}
+        />
+      )}
     </div>
   );
 };

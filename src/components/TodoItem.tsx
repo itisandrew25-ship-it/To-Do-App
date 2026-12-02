@@ -1,12 +1,21 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Todo } from '../types/Todo';
 import classNames from 'classnames';
+import {
+  PRIORITIES,
+  PRIORITY_LABELS,
+  STATUS_LABELS,
+  TODO_STATUSES,
+  Todo,
+  TodoPatch,
+  TodoStatus,
+} from '../types/Todo';
 
 interface Props {
   todo: Todo;
   onDelete?: (id: number) => void;
   isLoading?: boolean;
-  onUpdate?: (todo: Todo) => Promise<void>;
+  onUpdate?: (id: number, patch: TodoPatch) => Promise<void>;
+  onShowHistory?: (todo: Todo) => void;
 }
 
 export const TodoItem: React.FC<Props> = ({
@@ -14,8 +23,12 @@ export const TodoItem: React.FC<Props> = ({
   onDelete,
   isLoading = false,
   onUpdate,
+  onShowHistory,
 }) => {
-  const { id, title, completed } = todo;
+  const { id, title, status, priority } = todo;
+  const completed = status === 'DONE';
+  const priorityKey = priority.toLowerCase();
+  const statusKey = status.toLowerCase().replace('_', '-');
 
   const [isEditing, setIsEditing] = useState(false);
   const [editTitle, setEditTitle] = useState(title);
@@ -28,16 +41,19 @@ export const TodoItem: React.FC<Props> = ({
     }
   }, [isEditing]);
 
-  const handleStatusChange = () => {
-    if (onUpdate) {
-      onUpdate({ ...todo, completed: !completed });
-    }
+  const update = (patch: TodoPatch) => {
+    onUpdate?.(id, patch).catch(() => {});
+  };
+
+  const cyclePriority = () => {
+    const next =
+      PRIORITIES[(PRIORITIES.indexOf(priority) + 1) % PRIORITIES.length];
+
+    update({ priority: next });
   };
 
   const handleSubmit = (event?: React.FormEvent) => {
-    if (event) {
-      event.preventDefault();
-    }
+    event?.preventDefault();
 
     const trimmedTitle = editTitle.trim();
 
@@ -53,13 +69,11 @@ export const TodoItem: React.FC<Props> = ({
       return;
     }
 
-    if (onUpdate) {
-      onUpdate({ ...todo, title: trimmedTitle })
-        .then(() => setIsEditing(false))
-        .catch(() => {
-          editInputRef.current?.focus();
-        });
-    }
+    onUpdate?.(id, { title: trimmedTitle })
+      .then(() => setIsEditing(false))
+      .catch(() => {
+        editInputRef.current?.focus();
+      });
   };
 
   const handleKeyUp = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -70,7 +84,13 @@ export const TodoItem: React.FC<Props> = ({
   };
 
   return (
-    <div data-cy="Todo" className={classNames('todo', { completed })}>
+    <div
+      data-cy="Todo"
+      className={classNames('todo', `todo--${priorityKey}`, {
+        completed,
+        'todo--archived': status === 'ARCHIVED',
+      })}
+    >
       <label
         className="todo__status-label"
         htmlFor={`todo-status-${id}`}
@@ -82,25 +102,28 @@ export const TodoItem: React.FC<Props> = ({
           type="checkbox"
           className="todo__status"
           checked={completed}
-          onChange={handleStatusChange}
+          onChange={() => update({ status: completed ? 'TODO' : 'DONE' })}
         />
+        <span className="todo__checkmark">
+          <i className="fa-solid fa-check" />
+        </span>
       </label>
 
-      {isEditing ? (
-        <form onSubmit={handleSubmit}>
-          <input
-            ref={editInputRef}
-            data-cy="TodoTitleField"
-            type="text"
-            className="todo__title-field"
-            value={editTitle}
-            onChange={e => setEditTitle(e.target.value)}
-            onBlur={() => handleSubmit()}
-            onKeyUp={handleKeyUp}
-          />
-        </form>
-      ) : (
-        <>
+      <div className="todo__body">
+        {isEditing ? (
+          <form onSubmit={handleSubmit}>
+            <input
+              ref={editInputRef}
+              data-cy="TodoTitleField"
+              type="text"
+              className="todo__title-field"
+              value={editTitle}
+              onChange={e => setEditTitle(e.target.value)}
+              onBlur={() => handleSubmit()}
+              onKeyUp={handleKeyUp}
+            />
+          </form>
+        ) : (
           <span
             data-cy="TodoTitle"
             className="todo__title"
@@ -108,16 +131,60 @@ export const TodoItem: React.FC<Props> = ({
           >
             {title}
           </span>
+        )}
+
+        {onUpdate && !isEditing && (
+          <div className="todo__meta">
+            <button
+              type="button"
+              className={classNames(
+                'chip chip--priority',
+                `chip--${priorityKey}`,
+              )}
+              title="Click to change priority"
+              onClick={cyclePriority}
+            >
+              <span className="chip__dot" />
+              {PRIORITY_LABELS[priority]}
+            </button>
+
+            <select
+              aria-label="Change status"
+              className={classNames('chip chip--status', `chip--${statusKey}`)}
+              value={status}
+              onChange={e => update({ status: e.target.value as TodoStatus })}
+            >
+              {TODO_STATUSES.map(option => (
+                <option key={option} value={option}>
+                  {STATUS_LABELS[option]}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+      </div>
+
+      {onUpdate && !isEditing && (
+        <div className="todo__actions">
+          <button
+            type="button"
+            className="todo__action"
+            title="Show history"
+            onClick={() => onShowHistory?.(todo)}
+          >
+            <i className="fa-solid fa-clock-rotate-left" />
+          </button>
 
           <button
             type="button"
-            className="todo__remove"
+            className="todo__action todo__remove"
             data-cy="TodoDelete"
+            title="Delete"
             onClick={() => onDelete?.(id)}
           >
-            ×
+            <i className="fa-solid fa-trash-can" />
           </button>
-        </>
+        </div>
       )}
 
       <div
@@ -126,7 +193,7 @@ export const TodoItem: React.FC<Props> = ({
           'is-active': isLoading,
         })}
       >
-        <div className="modal-background has-background-white-ter" />
+        <div className="modal-background" />
         <div className="loader" />
       </div>
     </div>

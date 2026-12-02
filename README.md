@@ -1,62 +1,100 @@
-# To-Do App
+# Todo App — Full Stack
 
-[DEMO LINK](https://itisandrew25-ship-it.github.io/To-Do-App/)
+**Live demo:** _coming soon_ · API: _coming soon_
 
-## 📌 Project Description
+> The API runs on a free Render instance that sleeps when idle, so the first request can take up to a minute. Every visitor gets their own guest account with sample tasks.
 
-A modern task management application (To-Do List) built with React, TypeScript, and Vite. Allows users to add, edit, delete, and filter todos with a clean and responsive interface styled with Bulma and SCSS (BEM methodology).
+A to-do application with a React frontend and a NestJS REST API. Task data lives in PostgreSQL, and the change history of every task is stored in MongoDB.
 
-## Key Advantages & Features:
+## Tech stack
 
-- **Responsive Layout:** Adaptive design ensuring a seamless user experience across mobile devices, tablets, and desktops.
-- **Scalable Architecture:** Built using React functional components with TypeScript and a modular SCSS structure following the **BEM methodology** for clean, maintainable, and reusable styles.
-- **Interactive Enhancements:** Smooth user interactions with animations powered by React Transition Group.
-- **Task Management:** Add new todos, mark them as completed, edit titles, delete individual items, and clear all completed tasks.
-- **Filtering:** View All, Active, or Completed todos with URL-based filter navigation.
-- **Error Handling:** User-friendly error notifications with auto-dismiss and manual close.
-- **Loading States:** Visual feedback during async API operations.
-- **Optimized Performance:** Automated build workflow and asset optimization handled via **Vite**.
-- **Code Quality:** Strict adherence to code standards maintained using **ESlint**, **Prettier**, and **Stylelint**.
-- **Testing:** End-to-end tests configured with **Cypress**.
+- **Frontend:** React 18, TypeScript, Vite, Bulma, SCSS (BEM)
+- **Backend:** NestJS 10, TypeScript, class-validator
+- **Databases:** PostgreSQL via Prisma ORM (users and todos), MongoDB via Mongoose (audit log)
 
-## 🛠 Technologies Used
+## Project structure
 
-- **React 18** / Functional components with Hooks
-- **TypeScript** / Static type checking
-- **Vite** / Build tool and dev server
-- **HTML5** / Semantic markup
-- **SCSS (SASS)** / BEM methodology
-- **Bulma** / CSS framework
-- **FontAwesome** / Icons
-- **React Router DOM** / Client-side routing
-- **React Transition Group** / Animations
-- **JavaScript (ES6+)**
-- **ESLint** & **Prettier** / Code quality and formatting
-- **Stylelint** / SCSS linting
-- **Cypress** / End-to-end testing
-- **GitHub Pages** / Deployment
+```
+.
+├── src/                 # React app
+│   ├── api/             # API calls (todos, logs)
+│   ├── components/      # UI components
+│   ├── types/           # Shared TS types
+│   └── utils/           # fetch client
+└── backend/             # NestJS API
+    ├── prisma/          # schema, migrations, seed
+    ├── docker-compose.yml
+    └── src/
+        ├── todos/       # TodosModule: controller, service, DTOs, status rules
+        ├── audit-log/   # Mongoose AuditLog schema + service
+        ├── prisma/      # PrismaService
+        └── common/      # global exception filter
+```
 
-## 🚀 Getting Started
+## Getting started
 
-To get a local copy up and running, follow these simple steps:
+### 1. Backend
 
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/itisandrew25-ship-it/To-Do-App.git
-   cd To-Do-App
-   ```
+```bash
+cd backend
+cp .env.example .env          # set DATABASE_URL and MONGO_URI
+docker compose up -d          # optional: local PostgreSQL + MongoDB
+npm install
+npx prisma migrate dev
+npx prisma db seed            # optional: creates a user with id = 1
+npm run start:dev             # http://localhost:3000
+```
 
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
+If you use cloud databases (for example Neon or MongoDB Atlas), skip `docker compose` and put their connection strings in `.env`.
 
-3. Run the project locally:
-   ```bash
-   npm start
-   ```
+### 2. Frontend
 
-4. Build for production:
-   ```bash
-   npm run build
-   ```
+```bash
+cp .env.example .env          # VITE_API_URL=http://localhost:3000
+npm install
+npm start                     # http://localhost:5173
+```
+
+## Environment variables
+
+| Where | Variable | Description |
+| --- | --- | --- |
+| backend | `DATABASE_URL` | PostgreSQL connection string |
+| backend | `MONGO_URI` | MongoDB connection string |
+| backend | `CORS_ORIGIN` | Allowed frontend origins, comma-separated |
+| frontend | `VITE_API_URL` | Base URL of the API |
+
+Real values are kept only in local `.env` files (git-ignored) and in the hosting dashboards — never in the repository.
+
+## Deployment
+
+- **Backend:** Render Blueprint ([render.yaml](render.yaml)) — builds `backend/`, runs `prisma migrate deploy`, health check on `/health`.
+- **Frontend:** Vercel ([vercel.json](vercel.json)) with `VITE_API_URL` pointing to the API.
+
+## API
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | `/todos?userId&status&priority&search&page&limit` | List todos with filters and pagination |
+| POST | `/todos` | Create a todo |
+| PATCH | `/todos/:id` | Update `title`, `status` or `priority` |
+| PATCH | `/todos/bulk-status` | Change the status of all of a user's todos (one transaction) |
+| DELETE | `/todos/:id` | Delete a todo |
+| DELETE | `/todos/completed?userId` | Delete all of a user's `DONE` todos |
+| GET | `/todos/:id/logs` | Change history of a todo |
+| POST | `/users/demo` | Create a guest user with sample todos |
+| GET | `/users/:id` | Get a user |
+| GET | `/health` | Health check |
+
+**Statuses:** `TODO`, `IN_PROGRESS`, `DONE`, `ARCHIVED`. Moving to a status that is not allowed returns `400`; for example, an `ARCHIVED` todo can only go back to `TODO`.
+
+**Priorities:** `LOW`, `MEDIUM`, `HIGH`.
+
+## Scripts
+
+| Command | Description |
+| --- | --- |
+| `npm start` | Start the Vite dev server |
+| `npm run build` | Type-check and build the app |
+| `npm run lint` | Run Stylelint, Prettier and ESLint |
+| `cd backend && npm run build` | Build the API |

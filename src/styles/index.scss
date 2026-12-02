@@ -1,30 +1,118 @@
-@use "./todoapp";
-@use "./todo";
-@use "./filter";
+:root {
+  --c-bg-1: #6366f1;
+  --c-bg-2: #a855f7;
+  --c-bg-3: #ec4899;
+  --c-accent: #7c3aed;
+  --c-accent-soft: rgba(124, 58, 237, 0.12);
+  --c-text: #1e1b4b;
+  --c-muted: #6b7280;
+  --c-border: rgba(30, 27, 75, 0.08);
+  --c-surface: rgba(255, 255, 255, 0.86);
+  --c-low: #94a3b8;
+  --c-medium: #f59e0b;
+  --c-high: #ef4444;
+  --c-done: #10b981;
+  --c-progress: #3b82f6;
+  --radius-lg: 22px;
+  --radius-md: 14px;
+  --shadow-card: 0 30px 60px -20px rgba(30, 27, 75, 0.45),
+    0 10px 20px -10px rgba(30, 27, 75, 0.2);
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", roboto, sans-serif;
+}
+
+@keyframes gradient-shift {
+  0% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+html {
+  min-height: 100%;
+  background: linear-gradient(
+    135deg,
+    var(--c-bg-1),
+    var(--c-bg-2),
+    var(--c-bg-3),
+    var(--c-bg-1)
+  );
+  background-size: 300% 300%;
+  animation: gradient-shift 20s ease infinite;
+}
+
+body {
+  min-width: 280px;
+  max-width: 680px;
+  min-height: 100vh;
+  margin: 0 auto;
+  font-family: var(--font);
+  color: var(--c-text);
+  background: transparent;
+  -webkit-font-smoothing: antialiased;
+}
 
 iframe {
   display: none;
 }
 
-html {
-  background-color: #fff;
+.toast {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 50;
+
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  max-width: 380px;
+  padding: 14px 16px;
+
+  font-size: 15px;
+  color: #fff;
+  background: #1f2937;
+  border-radius: var(--radius-md);
+  box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.45);
+
+  transition:
+    opacity 0.3s,
+    transform 0.3s;
+
+  &--hidden {
+    opacity: 0;
+    transform: translateY(16px);
+    pointer-events: none;
+  }
+
+  &__icon {
+    color: #f87171;
+    font-size: 18px;
+  }
+
+  &__message {
+    flex: 1;
+  }
+
+  &__close {
+    padding: 4px;
+    color: #9ca3af;
+    background: none;
+    border: 0;
+    cursor: pointer;
+
+    &:hover {
+      color: #fff;
+    }
+  }
 }
 
-body {
-  min-width: 230px;
-  max-width: 550px;
-  margin: 0 auto;
-  background-color: #fff;
-}
-
-.notification {
-  transition-property: opacity, min-height;
-  transition-duration: 1s;
-  min-height: 36px;
-}
-
-.notification.hidden {
-  min-height: 0;
-  opacity: 0;
-  pointer-events: none;
-}
+@import "./todoapp";
+@import "./todo";
+@import "./filter";
+@import "./history";

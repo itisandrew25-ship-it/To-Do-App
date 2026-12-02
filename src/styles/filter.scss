@@ -1,22 +1,32 @@
 .filter {
   display: flex;
+  gap: 2px;
+  padding: 4px;
+  background: rgba(30, 27, 75, 0.05);
+  border-radius: 12px;
 
   &__link {
-    margin: 3px;
-    padding: 3px 7px;
+    padding: 6px 14px;
 
-    color: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--c-muted);
     text-decoration: none;
 
-    border: 1px solid transparent;
-    border-radius: 3px;
+    border-radius: 9px;
+    transition:
+      color 0.2s,
+      background 0.2s,
+      box-shadow 0.2s;
 
     &:hover {
-      border-color: rgba(175, 47, 47, 0.1);
+      color: var(--c-text);
     }
 
     &.selected {
-      border-color: rgba(175, 47, 47, 0.2);
+      color: var(--c-accent);
+      background: #fff;
+      box-shadow: 0 2px 8px -2px rgba(30, 27, 75, 0.2);
     }
   }
 }

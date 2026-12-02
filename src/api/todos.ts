@@ -1,27 +1,39 @@
-import { Todo } from '../types/Todo';
+import { AuditLog } from '../types/AuditLog';
+import {
+  Paginated,
+  Todo,
+  TodoPatch,
+  TodoPriority,
+  TodoStatus,
+} from '../types/Todo';
 import { client } from '../utils/fetchClient';
 
-export const USER_ID = 4472;
+export const getTodos = (userId: number) =>
+  client
+    .get<Paginated<Todo>>(`/todos?userId=${userId}&limit=100`)
+    .then(response => response.data);
 
-export const getTodos = () => {
-  return client.get<Todo[]>(`/todos?userId=${USER_ID}`);
-};
+export const createTodo = (
+  userId: number,
+  title: string,
+  priority?: TodoPriority,
+) => client.post<Todo>('/todos', { title, userId, priority });
 
-export const createTodo = (title: string) => {
-  return client.post<Todo>(`/todos`, {
-    title,
-    userId: USER_ID,
-    completed: false,
+export const updateTodo = (id: number, patch: TodoPatch) =>
+  client.patch<Todo>(`/todos/${id}`, patch);
+
+export const deleteTodo = (id: number) => client.delete(`/todos/${id}`);
+
+export const bulkUpdateStatus = (userId: number, status: TodoStatus) =>
+  client.patch<{ updated: number; todos: Todo[] }>('/todos/bulk-status', {
+    userId,
+    status,
   });
-};
 
-export const deleteTodo = (todoId: number) => {
-  return client.delete(`/todos/${todoId}`);
-};
+export const deleteCompleted = (userId: number) =>
+  client.delete<{ deleted: number; ids: number[] }>(
+    `/todos/completed?userId=${userId}`,
+  );
 
-export const updateTodo = ({ id, title, completed }: Todo) => {
-  return client.patch<Todo>(`/todos/${id}`, {
-    title,
-    completed,
-  });
-};
+export const getTodoLogs = (id: number) =>
+  client.get<AuditLog[]>(`/todos/${id}/logs`);

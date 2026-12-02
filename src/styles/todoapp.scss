@@ -1,138 +1,236 @@
-
 .todoapp {
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-  font-size: 24px;
-  font-weight: 300;
-  color: #4d4d4d;
-  margin: 40px 20px;
+  margin: 56px 20px;
+  font-family: var(--font);
+  font-size: 16px;
+  color: var(--c-text);
 
-  &__content {
-    margin-bottom: 20px;
-    background: #fff;
-    box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.2),
-      0 25px 50px 0 rgba(0, 0, 0, 0.1);
+  &__hero {
+    margin-bottom: 28px;
+    text-align: center;
   }
 
   &__title {
-    font-size: 100px;
-    font-weight: 100;
-    text-align: center;
-    color: rgba(175, 47, 47, 0.15);
-    -webkit-text-rendering: optimizeLegibility;
-    -moz-text-rendering: optimizeLegibility;
-    text-rendering: optimizeLegibility;
+    font-size: 72px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    color: #fff;
+    text-shadow: 0 8px 30px rgba(30, 27, 75, 0.35);
+  }
+
+  &__subtitle {
+    margin-top: 10px;
+    font-size: 15px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  &__content {
+    overflow: hidden;
+    background: var(--c-surface);
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    backdrop-filter: blur(18px);
   }
 
   &__header {
+    padding: 20px 20px 14px;
+    border-bottom: 1px solid var(--c-border);
+  }
+
+  &__form {
     position: relative;
+    display: flex;
+    gap: 10px;
+    align-items: center;
   }
 
   &__toggle-all {
-    position: absolute;
+    flex-shrink: 0;
+    width: 48px;
+    height: 48px;
 
-    height: 100%;
-    width: 45px;
+    font-size: 18px;
+    color: var(--c-muted);
 
-    display: flex;
-    justify-content: center;
-    align-items: center;
-
-    font-size: 24px;
-    color: #e6e6e6;
-
-    border: 0;
-    background-color: transparent;
+    background: #fff;
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-md);
     cursor: pointer;
+    transition:
+      color 0.2s,
+      background 0.2s,
+      transform 0.15s;
 
-    &.active {
-      color: #737373;
+    &:hover {
+      color: var(--c-accent);
+      transform: translateY(-1px);
     }
 
-    &::before {
-      content: "❯";
-      transform: translateY(2px) rotate(90deg);
-      line-height: 0;
+    &.active {
+      color: #fff;
+      background: var(--c-accent);
+      border-color: var(--c-accent);
     }
   }
 
   &__new-todo {
+    flex: 1;
     width: 100%;
-    padding: 16px 16px 16px 60px;
+    height: 48px;
+    padding: 0 18px;
 
-    font-size: 24px;
-    line-height: 1.4em;
     font-family: inherit;
-    font-weight: inherit;
+    font-size: 17px;
     color: inherit;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
 
-    border: none;
-    background: rgba(0, 0, 0, 0.01);
-    box-shadow: inset 0 -2px 1px rgba(0,0,0,0.03);
+    background: #fff;
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-md);
+    outline: none;
+    transition:
+      border-color 0.2s,
+      box-shadow 0.2s;
 
     &::placeholder {
-      font-style: italic;
-      font-weight: 300;
-      color: #e6e6e6;
+      color: #a1a1aa;
+    }
+
+    &:focus {
+      border-color: var(--c-accent);
+      box-shadow: 0 0 0 4px var(--c-accent-soft);
+    }
+
+    &:disabled {
+      opacity: 0.6;
     }
   }
 
   &__main {
-    border-top: 1px solid #e6e6e6;
+    padding: 8px;
   }
 
   &__footer {
     display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
     justify-content: space-between;
     align-items: center;
-
-    box-sizing: content-box;
-    height: 20px;
-    padding: 10px 15px;
+    padding: 14px 20px;
 
     font-size: 14px;
-
-    color: #777;
-    text-align: center;
-    border-top: 1px solid #e6e6e6;
-
-    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.2),
-      0 8px 0 -3px #f6f6f6,
-      0 9px 1px -3px rgba(0, 0, 0, 0.2),
-      0 16px 0 -6px #f6f6f6,
-      0 17px 2px -6px rgba(0, 0, 0, 0.2);
+    color: var(--c-muted);
+    border-top: 1px solid var(--c-border);
   }
 
   &__clear-completed {
-    margin: 0;
-    padding: 0;
-    border: 0;
+    padding: 6px 12px;
 
     font-family: inherit;
-    font-weight: inherit;
-    color: inherit;
-    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--c-high);
 
-    cursor: pointer;
     background: none;
-
-    -webkit-appearance: none;
-    appearance: none;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    transition: opacity 0.3s;
+    border: 0;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 0.2s;
 
     &:hover {
-      text-decoration: underline;
-    }
-
-    &:active {
-      text-decoration: none;
+      background: rgba(239, 68, 68, 0.1);
     }
 
     &:disabled {
       visibility: hidden;
     }
   }
+}
+
+.todo-count {
+  font-weight: 500;
+}
+
+.priority-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 12px;
+
+  &__label {
+    margin-right: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--c-muted);
+  }
+
+  &__option {
+    --dot: var(--c-medium);
+
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    padding: 5px 12px;
+
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--c-muted);
+
+    background: #fff;
+    border: 1px solid var(--c-border);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.2s;
+
+    &::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      background: var(--dot);
+      border-radius: 50%;
+    }
+
+    &--low {
+      --dot: var(--c-low);
+    }
+
+    &--high {
+      --dot: var(--c-high);
+    }
+
+    &:hover {
+      border-color: var(--dot);
+    }
+
+    &--active {
+      color: var(--c-text);
+      background: color-mix(in srgb, var(--dot) 14%, #fff);
+      border-color: var(--dot);
+    }
+  }
+}
+
+@media (max-width: 520px) {
+  .todoapp {
+    margin: 32px 12px;
+
+    &__title {
+      font-size: 54px;
+    }
+  }
+}
+
+.todoapp__waking {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 20px;
+  font-size: 14px;
+  color: var(--c-accent);
+  background: var(--c-accent-soft);
 }
